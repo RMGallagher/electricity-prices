@@ -1,0 +1,54 @@
+name: Scrape offers
+
+on:
+  # Main trigger: a cron-job.org job POSTs workflow_dispatch every 6 hours
+  # (GitHub's own schedule skips many runs; see heating-oil-prices). The
+  # schedule below is only a backup in case that external job stops.
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scrape
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scrape offers
+        id: scrape
+        # Exit code 1 = scraping has failed 3+ days in a row. Record it,
+        # commit the data anyway, then fail the job at the end.
+        run: |
+          set +e
+          python3 scrape.py
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No data changes"
+          else
+            git commit -m "Data update $(TZ=America/New_York date '+%F %H:%M')"
+            git pull --rebase
+            git push
+          fi
+
+      - name: Fail if scraping is broken
+        if: steps.scrape.outputs.rc != '0'
+        run: |
+          echo "::error::Scraping has failed 3+ days in a row; see data/status.json"
+          exit 1

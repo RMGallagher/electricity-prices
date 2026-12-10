@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electricity Prices · PPL</title>
+<meta name="description" content="Cheapest fixed-price, no-fee electricity supplier offers for PPL residential customers, compared with PPL's Price to Compare.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M18 2 6 18h8l-2 12 12-16h-8z' fill='%23f2a600'/></svg>">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-2: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --ring: rgba(11,11,11,0.10);
+  --good: #006c10;
+  --bad: #b3261e;
+  --hi: #eef5fd;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #ee7fac;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --ring: rgba(255,255,255,0.10);
+    --good: #53c556;
+    --bad: #f2827b;
+    --hi: #1d2a3a;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #e24d8b;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main { max-width: 760px; margin: 0 auto; padding: 16px 12px 40px; }
+h1 { font-size: 1.15rem; margin: 0 0 2px; }
+.sub { color: var(--ink-2); font-size: .85rem; margin: 0 0 14px; }
+.card {
+  background: var(--surface); border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--ring); padding: 14px; margin-bottom: 14px;
+}
+/* banner */
+.banner .label { color: var(--ink-2); font-size: .85rem; }
+.banner .hero { font-size: 2.6rem; font-weight: 600; line-height: 1.1; }
+.banner .who { font-size: 1.05rem; font-weight: 600; }
+.banner .vs { font-size: .9rem; margin-top: 4px; }
+.banner .vs.below { color: var(--good); }
+.banner .vs.above { color: var(--bad); }
+.banner .runner { color: var(--ink-2); font-size: .85rem; margin-top: 6px; }
+.banner .warn { color: var(--bad); font-size: .85rem; margin-top: 6px; }
+/* controls */
+.row { display: flex; align-items: center; justify-content: space-between;
+       gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.row h2 { font-size: 1rem; margin: 0; }
+.seg { display: inline-flex; border-radius: 8px; box-shadow: 0 0 0 1px var(--axis); overflow: hidden; }
+.seg button {
+  font: inherit; font-size: .85rem; border: 0; padding: 5px 12px;
+  background: transparent; color: var(--ink); cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); font-weight: 600; }
+.range, .check { font-size: .85rem; color: var(--ink-2); }
+.range select { font: inherit; font-size: .85rem; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--axis); border-radius: 6px; padding: 3px 6px; margin-left: 4px; }
+.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+/* legend */
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .8rem;
+          color: var(--ink-2); margin: 4px 0 6px; padding: 0; list-style: none; }
+.legend li { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.key { display: inline-block; width: 14px; height: 0; border-top: 2px solid; border-radius: 1px; }
+.key.dash { border-top-style: dashed; }
+/* chart */
+.chart-wrap { position: relative; touch-action: pan-y; }
+svg.chart { display: block; width: 100%; height: auto; overflow: visible; }
+svg.chart:focus { outline: none; }
+svg.chart:focus-visible { outline: 2px solid var(--s1); outline-offset: 4px; border-radius: 4px; }
+.tick { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip {
+  position: absolute; top: 0; pointer-events: none; background: var(--surface);
+  box-shadow: 0 0 0 1px var(--ring), 0 4px 14px rgba(0,0,0,.15);
+  border-radius: 8px; padding: 6px 9px; font-size: .78rem; min-width: 170px;
+  display: none; z-index: 2;
+}
+.tip .d { color: var(--ink-2); margin-bottom: 3px; }
+.tip .r { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tip .r strong { font-variant-numeric: tabular-nums; min-width: 3.6em; }
+.tip .r span.n { color: var(--ink-2); }
+.tip .r em { color: var(--ink-2); font-style: normal; font-size: .72rem; flex-basis: 100%;
+             padding-left: 20px; margin-top: -2px; }
+.chart-h { font-size: .85rem; font-weight: 600; margin: 14px 0 2px; }
+.note { color: var(--ink-2); font-size: .78rem; margin: 6px 0 0; }
+/* tables */
+table { width: 100%; border-collapse: collapse; font-size: .8rem;
+        font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 2px; text-align: right; border-bottom: 1px solid var(--grid); }
+th { color: var(--ink-2); font-weight: 600; font-size: .72rem; vertical-align: bottom; }
+th:first-child, td:first-child { text-align: left; }
+#table td:first-child { white-space: nowrap; }
+td.min { font-weight: 700; background: var(--hi); border-radius: 4px; }
+td.min::after { content: "▼"; font-size: .55rem; vertical-align: 1px; margin-left: 1px; }
+td.pa { color: var(--ink-2); }
+th .k { display: block; margin: 0 0 3px auto; width: 12px; border-top: 2px solid; }
+#offers td:first-child { padding-right: 8px; }
+#offers a { color: var(--ink); }
+#offers td.below { color: var(--good); font-weight: 600; }
+.tbl-more { margin-top: 8px; }
+.tbl-more button { font: inherit; font-size: .85rem; background: none; border: 0;
+                   color: var(--s1); cursor: pointer; padding: 4px 0; }
+footer { color: var(--ink-2); font-size: .75rem; }
+footer a { color: var(--ink-2); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Electricity Prices</h1>
+  <p class="sub">Cheapest supplier offers for PPL residential customers, in cents per kWh</p>
+
+  <section class="card banner" id="banner" aria-live="polite">Loading…</section>
+
+  <section class="card">
+    <div class="row">
+      <h2 id="chart-title">Daily</h2>
+      <div class="seg" role="group" aria-label="Time grouping">
+        <button type="button" data-mode="day" aria-pressed="true">Daily</button>
+        <button type="button" data-mode="week" aria-pressed="false">Weekly</button>
+        <button type="button" data-mode="month" aria-pressed="false">Monthly</button>
+      </div>
+    </div>
+    <div class="row">
+      <label class="range">Show
+        <select id="range">
+          <option value="45">45 days</option>
+          <option value="91">3 months</option>
+          <option value="182">6 months</option>
+          <option value="365">12 months</option>
+          <option value="730">2 years</option>
+          <option value="all">All</option>
+        </select>
+      </label>
+    </div>
+    <ul class="legend" id="legend"></ul>
+    <div class="chart-wrap" id="chart-wrap">
+      <svg class="chart" id="chart" tabindex="0" role="img" aria-label="Price chart"></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+    <p class="note">Each line is the cheapest qualifying offer for that contract
+      length. Hover or tap for the supplier.</p>
+    <h3 class="chart-h">PPL Price to Compare</h3>
+    <div class="chart-wrap" id="pa-wrap">
+      <svg class="chart" id="chart-pa" role="img" aria-label="Price to Compare chart"></svg>
+    </div>
+    <p class="note">PPL's default rate for customers who don't choose a
+      supplier. It changes every June 1 and December 1. Same dates as the chart above.</p>
+  </section>
+
+  <section class="card">
+    <div class="row"><h2 id="table-title">By day</h2></div>
+    <div id="table"></div>
+    <div class="tbl-more" id="tbl-more"></div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <h2>Today's offers</h2>
+      <label class="check"><input type="checkbox" id="green"> 100% renewable only</label>
+    </div>
+    <div id="offers"></div>
+    <div class="tbl-more" id="offers-more"></div>
+  </section>
+
+  <footer>
+    Offers come from <a href="https://www.papowerswitch.com/">PA Power Switch</a>
+    for PPL's standard residential rate (RS), counting only fixed-price offers
+    with no enrollment, cancellation or monthly fee. Prices are for the supply
+    (generation) part of the bill. PPL's delivery charges are the same whichever
+    supplier you choose. Check the supplier's terms before signing up.
+    Source &amp; data: <a href="https://github.com/RMGallagher/electricity-prices">GitHub</a>.
+  </footer>
+</main>
+
+<script>
+"use strict";
+const BUCKETS = [   // fixed order = fixed color slot
+  { id: "b6",  name: "≤6 months",    short: "≤6",    max: 6 },
+  { id: "b12", name: "7–12 months",  short: "7–12",  max: 12 },
+  { id: "b24", name: "13–24 months", short: "13–24", max: 24 },
+  { id: "b25", name: "25+ months",   short: "25+",   max: Infinity },
+];
+BUCKETS.forEach((b, i) => b.color = `var(--s${i + 1})`);
+const bucketOf = months => BUCKETS.find(b => months <= b.max);
+const PA = { id: "ptc", name: "Price to Compare", short: "PTC" };
+const UTILITY = "PPL";
+const DAY = 86400000;
+const MODES = {
+  day:   { hash: "",         title: "Daily",           table: "By day",   col: "Date",    range: "45",  gap: 10 },
+  week:  { hash: "#weekly",  title: "Weekly average",  table: "By week",  col: "Week of", range: "91",  gap: 15 },
+  month: { hash: "#monthly", title: "Monthly average", table: "By month", col: "Month",   range: "365", gap: 45 },
+};
+let MODE = Object.keys(MODES).find(m => MODES[m].hash && MODES[m].hash === location.hash) || "day";
+let RANGE = MODES[MODE].range, TABLE_ROWS = 12, OFFER_ROWS = 15, GREEN = false;
+let DATA;
+
+/* ---------- utils ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') { f += '"'; i++; }
+      else if (c === '"') q = false;
+      else f += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n") { row.push(f); rows.push(row); row = []; f = ""; }
+    else if (c !== "\r") f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  const [head, ...body] = rows;
+  return body.filter(r => r.length === head.length)
+             .map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+}
+const t = iso => Date.parse(iso + "T12:00:00Z");
+const iso = ms => new Date(ms).toISOString().slice(0, 10);
+function monday(isoDate) {
+  const d = new Date(t(isoDate)); const wd = (d.getUTCDay() + 6) % 7;
+  return iso(d.getTime() - wd * DAY);
+}
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const md = s => `${+s.slice(5, 7)}/${+s.slice(8, 10)}`;
+const longDate = s => `${MON[+s.slice(5, 7) - 1]} ${+s.slice(8, 10)}, ${s.slice(0, 4)}`;
+// prices are held in cents per kWh; show 2 decimals, or 3 when the third matters
+const num = v => {
+  const r = Math.round(v * 1000) / 1000;
+  return r.toFixed(Math.abs(Math.round(r * 100) - r * 100) < 1e-6 ? 2 : 3);
+};
+const cents = v => num(v) + "¢";
+// "today" on the US East Coast, matching the scraper's dates
+const todayIso = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+const el = (tag, attrs = {}, text) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+};
+const svgEl = (tag, attrs = {}) => {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+};
+
+/* ---------- data shaping ---------- */
+// The scraper stores a full snapshot of offers only when the list changes, so
+// a snapshot stays in effect until the next one. A day's cheapest offer per
+// bucket covers the snapshot in effect when the day began plus any taken that
+// day. Days after the last successful scrape are left empty, not carried on.
+function snapshots(rows) {
+  const by = {};
+  for (const r of rows) {
+    if (r.utility !== UTILITY) continue;
+    (by[r.scraped_at] ??= []).push({
+      supplier: r.supplier, v: +r.price * 100, term: +r.term_months,
+      green: r.renewable_pct === "100", renewable: r.renewable_pct, url: r.url });
+  }
+  return Object.keys(by).sort().map(at => ({ at, date: at.slice(0, 10), offers: by[at] }));
+}
+// daily[bucket][date] = {v, supplier, term}
+function buildDaily(snaps, lastDay) {
+  const daily = Object.fromEntries(BUCKETS.map(b => [b.id, {}]));
+  if (!snaps.length) return daily;
+  let i = 0, carry = null;
+  for (let d = snaps[0].date; d <= lastDay; d = iso(t(d) + DAY)) {
+    const active = carry ? [carry] : [];
+    while (i < snaps.length && snaps[i].date === d) active.push(snaps[i++]);
+    if (active.length) carry = active.at(-1);
+    for (const o of active.flatMap(s => s.offers)) {
+      const b = bucketOf(o.term).id, cur = daily[b][d];
+      if (!cur || o.v < cur.v) daily[b][d] = { v: o.v, supplier: o.supplier, term: o.term };
+    }
+  }
+  return daily;
+}
+// ptcDaily[date] = cents, one entry per day from the first period to today
+function buildPtc(rows) {
+  const ps = rows.filter(r => r.utility === UTILITY)
+    .map(r => ({ start: r.start_date, v: +r.price * 100 }))
+    .sort((a, b) => a.start < b.start ? -1 : 1);
+  const out = {}, end = todayIso();
+  ps.forEach((p, i) => {
+    const stop = ps[i + 1] ? ps[i + 1].start : iso(t(end) + DAY);
+    for (let d = p.start; d < stop && d <= end; d = iso(t(d) + DAY)) out[d] = p.v;
+  });
+  return out;
+}
+// bucket key (iso date the point is plotted at) for current MODE
+const bucket = d => MODE === "week" ? monday(d) : MODE === "month" ? d.slice(0, 7) + "-15" : d;
+function windowStart() {
+  if (RANGE === "all") return "0000-00-00";
+  const s = iso(t(todayIso()) - (+RANGE) * DAY);
+  return MODE === "month" ? s.slice(0, 7) + "-01" : MODE === "week" ? monday(s) : s;
+}
+// points for the current MODE: {x (iso), v, supplier?, term?, n?}
+function seriesPoints(byDate, from = windowStart()) {
+  const dates = Object.keys(byDate).filter(d => d >= from).sort();
+  if (MODE === "day") return dates.map(d => ({ x: d, ...byDate[d] }));
+  const groups = {};
+  for (const d of dates) (groups[bucket(d)] ??= []).push(byDate[d].v);
+  return Object.keys(groups).sort().map(x => {
+    const vals = groups[x];
+    return { x, v: vals.reduce((a, b) => a + b, 0) / vals.length, n: vals.length };
+  });
+}
+const ptcByDate = () => Object.fromEntries(Object.entries(DATA.ptc).map(([d, v]) => [d, { v }]));
+// In "All", start where the offer history starts, so years of Price to
+// Compare history don't squash the offer lines into a corner.
+function ptcFrom() {
+  if (RANGE !== "all") return windowStart();
+  const first = DATA.snaps[0];
+  return first ? bucket(first.date).slice(0, MODE === "month" ? 7 : 10) : "0000-00-00";
+}
+
+/* ---------- banner ---------- */
+function renderBanner() {
+  const b = document.getElementById("banner"); b.replaceChildren();
+  const snap = DATA.snaps.at(-1);
+  if (!snap) { b.textContent = "No offers yet."; return; }
+  const st = DATA.status[UTILITY] || {};
+  const last = st.last_success || snap.at;
+  const when = new Date(last).toLocaleString([],
+    { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  b.append(el("div", { class: "label" }, "Last updated: " + when));
+  const offers = [...snap.offers].sort((a, b) => a.v - b.v), best = offers[0];
+  b.append(el("div", { class: "hero" }, cents(best.v)));
+  b.append(el("div", { class: "who" }, `${best.supplier} · ${best.term} months`));
+  const ptc = DATA.ptc[todayIso()] ?? Object.values(DATA.ptc).at(-1);
+  if (ptc != null) {
+    const diff = best.v - ptc;
+    b.append(el("div", { class: "vs " + (diff < 0 ? "below" : "above") },
+      `${diff < 0 ? "▼" : "▲"} ${num(Math.abs(diff))}¢ ${diff < 0 ? "below" : "above"} ` +
+      `PPL's Price to Compare (${cents(ptc)})`));
+  }
+  const per = BUCKETS.map(bk => {
+    const o = offers.find(o => bucketOf(o.term) === bk);
+    return o ? `${bk.short} mo ${cents(o.v)}` : null;
+  }).filter(Boolean);
+  b.append(el("div", { class: "runner" }, "Cheapest by contract length: " + per.join(" · ")));
+  if (st.fail_streak > 0) b.append(el("div", { class: "warn" },
+    `The last scrape failed (${st.fail_streak} day${st.fail_streak === 1 ? "" : "s"} running); ` +
+    `offers shown are from ${longDate(last.slice(0, 10))}.`));
+}
+
+/* ---------- legend ---------- */
+function renderLegend() {
+  const ul = document.getElementById("legend"); ul.replaceChildren();
+  for (const s of BUCKETS) {
+    const li = el("li"), k = el("span", { class: "key" });
+    k.style.borderTopColor = s.color;
+    li.append(k, el("span", {}, s.name));
+    ul.append(li);
+  }
+}
+
+/* ---------- chart ---------- */
+let CH = null;  // current chart geometry for hover
+// Draw axes for one chart. The y axis fits the given values tightly (small
+// pad so lines and dots aren't clipped); gridlines at a "nice" step.
+function frame(svg, W, H, M, x0, x1, vals) {
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.replaceChildren();
+  let v0 = Math.min(...vals), v1 = Math.max(...vals);
+  const pad = Math.max((v1 - v0) * 0.05, 0.1);
+  v0 -= pad; v1 += pad;
+  const step = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10].find(s => (v1 - v0) / s <= 6) ?? 20;
+  const X = ms => M.l + (ms - x0) / (x1 - x0 || 1) * (W - M.l - M.r);
+  const Y = v => M.t + (v1 - v) / (v1 - v0) * (H - M.t - M.b);
+  svg.append(svgEl("line", { x1: M.l, x2: W - M.r, y1: Y(v0), y2: Y(v0),
+    stroke: "var(--axis)", "stroke-width": 1 }));
+  for (let k = Math.ceil(v0 / step - 1e-9); k * step <= v1 + 1e-9; k++) {
+    const v = k * step;
+    svg.append(svgEl("line", { x1: M.l, x2: W - M.r, y1: Y(v), y2: Y(v),
+      stroke: "var(--grid)", "stroke-width": 1 }));
+    const tx = svgEl("text", { x: M.l - 6, y: Y(v) + 4, "text-anchor": "end", class: "tick" });
+    tx.textContent = (step < 1 ? v.toFixed(step < 0.25 ? 1 : 2) : v.toFixed(0)) + "¢"; svg.append(tx);
+  }
+  // x ticks: Mondays for short spans, else first of each month (or year)
+  const ticks = [];
+  if (x1 - x0 <= 70 * DAY) {
+    for (let ms = t(monday(iso(x0))) + 7 * DAY; ms <= x1; ms += 7 * DAY) ticks.push([ms, md(iso(ms))]);
+  } else {
+    const d = new Date(x0); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1);
+    for (; d.getTime() <= x1; d.setUTCMonth(d.getUTCMonth() + 1))
+      ticks.push([d.getTime(), MON[d.getUTCMonth()] +
+        (d.getUTCMonth() === 0 ? " ’" + String(d.getUTCFullYear()).slice(2) : "")]);
+  }
+  const every = Math.ceil(ticks.length / Math.max(2, Math.floor((W - M.l) / 52)));
+  ticks.forEach(([ms, label], i) => {
+    if (i % every) return;
+    const tx = svgEl("text", { x: X(ms), y: H - 6, "text-anchor": "middle", class: "tick" });
+    tx.textContent = label; svg.append(tx);
+  });
+  return { X, Y };
+}
+function emptyMsg(svg, W, H, text) {
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.replaceChildren();
+  const tx = svgEl("text", { x: W / 2, y: H / 2, "text-anchor": "middle", class: "tick" });
+  tx.textContent = text; svg.append(tx);
+}
+function renderChart() {
+  const svg = document.getElementById("chart"), svgPa = document.getElementById("chart-pa");
+  const W = Math.max(300, document.getElementById("chart-wrap").clientWidth);
+  const H = Math.round(Math.min(520, Math.max(340, W * 0.95)));   // tall: separate close lines
+  const Hp = Math.round(Math.min(200, Math.max(140, W * 0.42)));
+  const M = { l: 40, r: 10, t: 10, b: 24 };
+
+  const series = BUCKETS.map(s => ({ s, pts: seriesPoints(DATA.daily[s.id]) }));
+  const pa = seriesPoints(ptcByDate(), ptcFrom());
+  const offerPts = series.flatMap(x => x.pts);
+  const all = [...offerPts, ...pa];
+  CH = null;
+  if (!all.length) { emptyMsg(svg, W, H, "No data in this period"); emptyMsg(svgPa, W, Hp, ""); return; }
+  // shared x range so the two charts line up
+  const xs = all.map(p => t(p.x));
+  let x1 = Math.max(...xs, t(todayIso()));
+  let x0 = RANGE === "all" ? Math.min(...xs) : Math.min(t(windowStart()), ...xs);
+  if (MODE === "month") x1 = Math.max(x1, t(todayIso().slice(0, 7) + "-28"));
+
+  const gap = MODES[MODE].gap * DAY;   // break lines over gaps
+  const drawLine = (g, X, Y, pts, color, dash) => {
+    let segs = [], cur = [];
+    for (const p of pts) {
+      if (cur.length && t(p.x) - t(cur.at(-1).x) > gap) { segs.push(cur); cur = []; }
+      cur.push(p);
+    }
+    if (cur.length) segs.push(cur);
+    for (const sg of segs) {
+      if (sg.length > 1) g.append(svgEl("polyline", {
+        points: sg.map(p => `${X(t(p.x)).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" "),
+        fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round",
+        "stroke-linecap": "round", ...(dash ? { "stroke-dasharray": "5 4" } : {}) }));
+    }
+    return segs;
+  };
+  const dot = (g, X, Y, p, color) =>
+    g.append(svgEl("circle", { cx: X(t(p.x)), cy: Y(p.v), r: 4,
+      fill: color, stroke: "var(--surface)", "stroke-width": 2 }));
+  const crosshair = (g, h) => {
+    const l = svgEl("line", { y1: M.t, y2: h - M.b, stroke: "var(--axis)",
+      "stroke-width": 1, visibility: "hidden" });
+    g.append(l); return l;
+  };
+
+  // offers by contract length
+  let X = null, hairs = [];
+  if (offerPts.length) {
+    const f = frame(svg, W, H, M, x0, x1, offerPts.map(p => p.v)); X = f.X;
+    for (const { s, pts } of series) {
+      const segs = drawLine(svg, f.X, f.Y, pts, s.color, false);
+      for (const sg of segs) if (sg.length === 1) dot(svg, f.X, f.Y, sg[0], s.color);
+      if (pts.length) dot(svg, f.X, f.Y, pts.at(-1), s.color);
+    }
+    hairs.push(crosshair(svg, H));
+  } else emptyMsg(svg, W, H, "No offers in this period");
+
+  // Price to Compare
+  if (pa.length) {
+    const f = frame(svgPa, W, Hp, M, x0, x1, pa.map(p => p.v)); X = X || f.X;
+    const segs = drawLine(svgPa, f.X, f.Y, pa, "var(--ink-2)", true);
+    for (const sg of segs) if (sg.length === 1) dot(svgPa, f.X, f.Y, sg[0], "var(--ink-2)");
+    hairs.push(crosshair(svgPa, Hp));
+  } else emptyMsg(svgPa, W, Hp, "No Price to Compare data in this period");
+
+  const xsAll = [...new Set(all.map(p => p.x))].sort();
+  CH = { X, W, H, M, xsAll, hairs, series, pa, idx: -1 };
+  svg.setAttribute("aria-label",
+    `Line chart of ${MODES[MODE].title.toLowerCase()} cheapest offer prices ` +
+    `for ${BUCKETS.length} contract lengths, ${md(iso(x0))} to ${md(iso(x1))}. ` +
+    `Use left and right arrow keys to read values; the table below has every value.`);
+  svgPa.setAttribute("aria-label",
+    `Line chart of PPL's Price to Compare, same dates as the offer chart.`);
+}
+
+function showTip(i) {
+  if (!CH || !CH.xsAll.length) return;
+  i = Math.max(0, Math.min(CH.xsAll.length - 1, i)); CH.idx = i;
+  const x = CH.xsAll[i], px = CH.X(t(x));
+  for (const h of CH.hairs) {
+    h.setAttribute("x1", px); h.setAttribute("x2", px); h.setAttribute("visibility", "visible");
+  }
+  const tip = document.getElementById("tip"); tip.replaceChildren();
+  tip.append(el("div", { class: "d" }, xLabelLong(x)));
+  const rows = [];
+  for (const { s, pts } of CH.series) {
+    const p = pts.find(p => p.x === x);
+    if (p) rows.push({ s, p, color: s.color });
+  }
+  const pp = CH.pa.find(p => p.x === x);
+  if (pp) rows.push({ s: PA, p: pp, color: "var(--ink-2)", dash: true });
+  rows.sort((a, b) => a.p.v - b.p.v);
+  if (!rows.length) tip.append(el("div", { class: "r" }, "No data"));
+  for (const r of rows) {
+    const line = el("div", { class: "r" });
+    const k = el("span", { class: "key" + (r.dash ? " dash" : "") });
+    k.style.borderTopColor = r.color;
+    line.append(k, el("strong", {}, cents(r.p.v)), el("span", { class: "n" }, r.s.name));
+    if (r.p.supplier) line.append(el("em", {}, `${r.p.supplier} · ${r.p.term} mo`));
+    tip.append(line);
+  }
+  tip.style.display = "block";
+  const wrap = document.getElementById("chart-wrap").clientWidth;
+  const scale = wrap / CH.W, tw = tip.offsetWidth;
+  let left = px * scale + 12;
+  if (left + tw > wrap) left = px * scale - tw - 12;
+  tip.style.left = Math.max(0, left) + "px";
+}
+function xLabelLong(x) {
+  if (MODE === "month") return `${MON[+x.slice(5, 7) - 1]} ${x.slice(0, 4)}`;
+  return MODE === "week" ? `Week of ${longDate(x)}` : longDate(x);
+}
+function xLabelShort(x) {
+  if (MODE === "month") return `${MON[+x.slice(5, 7) - 1]} ’${x.slice(2, 4)}`;
+  return md(x) + (x.slice(0, 4) !== todayIso().slice(0, 4) ? "/" + x.slice(2, 4) : "");
+}
+function hideTip() {
+  document.getElementById("tip").style.display = "none";
+  if (CH) for (const h of CH.hairs) h.setAttribute("visibility", "hidden");
+}
+function nearestIdx(clientX) {
+  const svg = document.getElementById("chart"), r = svg.getBoundingClientRect();
+  const px = (clientX - r.left) * (CH.W / r.width);
+  let best = 0, bd = Infinity;
+  CH.xsAll.forEach((x, i) => { const d = Math.abs(CH.X(t(x)) - px); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+
+/* ---------- history table ---------- */
+function renderTable() {
+  const box = document.getElementById("table"); box.replaceChildren();
+  const cols = BUCKETS.map(s => ({ s, byX: Object.fromEntries(seriesPoints(DATA.daily[s.id]).map(p => [p.x, p])) }));
+  const paBy = Object.fromEntries(seriesPoints(ptcByDate(), ptcFrom()).map(p => [p.x, p]));
+  // rows only where there are offers; the Price to Compare alone isn't news
+  const xs = [...new Set(cols.flatMap(c => Object.keys(c.byX)))].sort().reverse();
+  const tbl = el("table");
+  const thead = el("thead"), hr = el("tr");
+  hr.append(el("th", { scope: "col" }, MODES[MODE].col));
+  for (const { s } of cols) {
+    const th = el("th", { scope: "col", title: s.name });
+    const k = el("span", { class: "k" }); k.style.borderTopColor = s.color;
+    th.append(k, document.createTextNode(s.short)); hr.append(th);
+  }
+  const thp = el("th", { scope: "col", title: PA.name });
+  const kp = el("span", { class: "k" }); kp.style.borderTop = "2px dashed var(--ink-2)";
+  thp.append(kp, document.createTextNode(PA.short)); hr.append(thp);
+  thead.append(hr); tbl.append(thead);
+  const tb = el("tbody");
+  for (const x of xs.slice(0, TABLE_ROWS)) {
+    const tr = el("tr");
+    tr.append(el("td", {}, xLabelShort(x)));
+    const vals = cols.map(c => c.byX[x]).filter(Boolean).map(p => p.v);
+    const min = Math.min(...vals);
+    for (const c of cols) {
+      const p = c.byX[x];
+      const td = el("td", {}, p ? p.v.toFixed(2) : "–");
+      if (p) td.title = p.supplier ? `${p.supplier} · ${p.term} mo` : "";
+      if (p && vals.length > 1 && p.v === min) td.className = "min";
+      tr.append(td);
+    }
+    const pp = paBy[x];
+    tr.append(el("td", { class: "pa" }, pp ? pp.v.toFixed(2) : "–"));
+    tb.append(tr);
+  }
+  tbl.append(tb); box.append(tbl);
+  box.append(el("p", { class: "note" },
+    "Cents per kWh, cheapest offer per contract length (months), rounded · " +
+    "▼ cheapest in the row · " +
+    "PTC = PPL's Price to Compare"));
+  const more = document.getElementById("tbl-more"); more.replaceChildren();
+  if (xs.length > TABLE_ROWS) {
+    const btn = el("button", { type: "button" }, `Show all ${xs.length} rows`);
+    btn.onclick = () => { TABLE_ROWS = Infinity; renderTable(); };
+    more.append(btn);
+  }
+}
+
+/* ---------- today's offers ---------- */
+function renderOffers() {
+  const box = document.getElementById("offers"); box.replaceChildren();
+  const more = document.getElementById("offers-more"); more.replaceChildren();
+  const snap = DATA.snaps.at(-1);
+  if (!snap) { box.textContent = "No offers yet."; return; }
+  const ptc = DATA.ptc[todayIso()] ?? Object.values(DATA.ptc).at(-1);
+  const list = snap.offers.filter(o => !GREEN || o.green)
+    .sort((a, b) => a.v - b.v || a.term - b.term || a.supplier.localeCompare(b.supplier));
+  const tbl = el("table"), hr = el("tr");
+  for (const h of ["Supplier", "¢/kWh", "Months", "Renewable"]) hr.append(el("th", { scope: "col" }, h));
+  const thead = el("thead"); thead.append(hr); tbl.append(thead);
+  const tb = el("tbody");
+  for (const o of list.slice(0, OFFER_ROWS)) {
+    const tr = el("tr"), td = el("td");
+    if (/^https?:\/\//.test(o.url)) td.append(el("a", { href: o.url, rel: "noopener nofollow" }, o.supplier));
+    else td.textContent = o.supplier;
+    const price = el("td", {}, num(o.v));
+    if (ptc != null && o.v < ptc) { price.className = "below"; price.title = "Below the Price to Compare"; }
+    tr.append(td, price, el("td", {}, String(o.term)),
+              el("td", {}, o.renewable ? o.renewable + "%" : "–"));
+    tb.append(tr);
+  }
+  tbl.append(tb); box.append(tbl);
+  box.append(el("p", { class: "note" },
+    `${list.length} offer${list.length === 1 ? "" : "s"}` +
+    (ptc != null ? ` · green price = below the Price to Compare (${cents(ptc)})` : "") +
+    " · supplier links go to the offer page"));
+  if (list.length > OFFER_ROWS) {
+    const btn = el("button", { type: "button" }, `Show all ${list.length} offers`);
+    btn.onclick = () => { OFFER_ROWS = Infinity; renderOffers(); };
+    more.append(btn);
+  }
+}
+
+/* ---------- wiring ---------- */
+function renderAll() {
+  document.getElementById("chart-title").textContent = MODES[MODE].title;
+  document.getElementById("table-title").textContent = MODES[MODE].table;
+  document.getElementById("range").value = RANGE;
+  renderChart(); renderTable(); hideTip();
+}
+// Fetch the data files as raw text; `sig` lets a later poll tell whether
+// anything changed.
+async function loadData() {
+  const get = p => fetch(p, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(p); return r.text(); });
+  const [o, p, st] = await Promise.all([
+    get("data/offers.csv"), get("data/ptc.csv"), get("data/status.json").catch(() => "{}"),
+  ]);
+  let status; try { status = JSON.parse(st); } catch { status = {}; }
+  const snaps = snapshots(parseCSV(o));
+  const lastOk = (status[UTILITY] || {}).last_success || (snaps.at(-1) || {}).at || "";
+  const lastDay = [lastOk.slice(0, 10), todayIso()].sort()[0];
+  return { sig: o + "\0" + p + "\0" + st, snaps, status,
+           daily: buildDaily(snaps, lastDay), ptc: buildPtc(parseCSV(p)) };
+}
+// Live refresh: while the tab is visible, re-check the data every 5 minutes
+// (and right away when the tab comes back into view). If it changed, redraw
+// in place, keeping the current view.
+const POLL_MS = 5 * 60 * 1000;
+let lastPoll = Date.now();
+async function poll() {
+  if (document.hidden) return;
+  lastPoll = Date.now();
+  try {
+    const d = await loadData();
+    if (d.sig === DATA.sig) return;
+    DATA = d;
+    renderBanner(); renderOffers(); renderAll();
+  } catch { /* offline or mid-deploy: try again next time */ }
+}
+async function main() {
+  DATA = await loadData();
+  document.querySelectorAll(".seg button").forEach(o => o.setAttribute("aria-pressed", o.dataset.mode === MODE));
+  renderBanner(); renderLegend(); renderOffers(); renderAll();
+  setInterval(poll, POLL_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && Date.now() - lastPoll > 60 * 1000) poll();
+  });
+
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+    MODE = b.dataset.mode; RANGE = MODES[MODE].range; TABLE_ROWS = 12;
+    history.replaceState(null, "", MODES[MODE].hash || location.pathname);
+    document.querySelectorAll(".seg button").forEach(o => o.setAttribute("aria-pressed", o === b));
+    renderAll();
+  });
+  document.getElementById("range").onchange = e => { RANGE = e.target.value; TABLE_ROWS = 12; renderAll(); };
+  document.getElementById("green").onchange = e => { GREEN = e.target.checked; OFFER_ROWS = 15; renderOffers(); };
+  const svg = document.getElementById("chart");
+  for (const g of [svg, document.getElementById("chart-pa")]) {
+    g.addEventListener("pointermove", e => CH && showTip(nearestIdx(e.clientX)));
+    g.addEventListener("pointerdown", e => CH && showTip(nearestIdx(e.clientX)));
+    g.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hideTip(); });
+  }
+  svg.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      if (CH) showTip(CH.idx < 0 ? CH.xsAll.length - 1 : CH.idx + (e.key === "ArrowRight" ? 1 : -1));
+    } else if (e.key === "Escape") hideTip();
+  });
+  svg.addEventListener("blur", hideTip);
+  let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(renderAll, 150); });
+}
+main().catch(err => {
+  document.getElementById("banner").textContent = "Couldn't load data: " + err.message;
+});
+</script>
+</body>
+</html>
