@@ -74,7 +74,12 @@ is published).
   `https://api.github.com/repos/RMGallagher/electricity-prices/actions/workflows/scrape.yml/dispatches`
   every 6 hours, body `{"ref":"main"}`, headers
   `Accept: application/vnd.github+json`, `Content-Type: application/json`,
-  `Authorization: Bearer <token>`. Token: not set up yet.
+  `Authorization: Bearer <token>`. Schedule `7 */6 * * *`
+  (America/New_York).
+- Token: fine-grained PAT "cron-job.org electricity-prices" (this repo
+  only, Actions read/write). **It expires 2027-12-09.** To renew:
+  regenerate it on GitHub and paste `Bearer <token>` into the
+  cron-job.org job's Authorization header.
 - Backup: the workflow's own GitHub cron (`23 */6 * * *`), best-effort.
 - Manual: `gh workflow run scrape.yml`.
 
@@ -98,4 +103,5 @@ is published).
 - [x] Plan settled
 - [x] Scraper (`scrape.py`; see its docstring)
 - [x] Page (`index.html`)
-- [x] Workflows (scrape + Pages), written; not yet on GitHub
+- [x] Workflows (scrape + Pages), on GitHub; site live on Pages
+- [x] cron-job.org trigger (every 6 h)
