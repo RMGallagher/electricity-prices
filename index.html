@@ -190,13 +190,14 @@ footer a { color: var(--ink-2); }
 <script>
 "use strict";
 const BUCKETS = [   // fixed order = fixed color slot
-  { id: "b6",  name: "≤6 months",    short: "≤6",    max: 6 },
-  { id: "b12", name: "7–12 months",  short: "7–12",  max: 12 },
-  { id: "b24", name: "13–24 months", short: "13–24", max: 24 },
-  { id: "b25", name: "25+ months",   short: "25+",   max: Infinity },
+  { id: "b3",  name: "1–3 months",  short: "1–3",  min: 1,  max: 3 },
+  { id: "b6",  name: "4–6 months",  short: "4–6",  min: 4,  max: 6 },
+  { id: "b12", name: "7–12 months", short: "7–12", min: 7,  max: 12 },
+  { id: "b13", name: "13+ months",  short: "13+",  min: 13, max: Infinity },
 ];
 BUCKETS.forEach((b, i) => b.color = `var(--s${i + 1})`);
-const bucketOf = months => BUCKETS.find(b => months <= b.max);
+// every term of 1+ months is in a group (the scraper drops 0-month offers)
+const bucketOf = months => BUCKETS.find(b => months >= b.min && months <= b.max);
 const PA = { id: "ptc", name: "Price to Compare", short: "PTC" };
 const UTILITY = "PPL";
 const DAY = 86400000;
@@ -282,7 +283,8 @@ function buildDaily(snaps, lastDay) {
     while (i < snaps.length && snaps[i].date === d) active.push(snaps[i++]);
     if (active.length) carry = active.at(-1);
     for (const o of active.flatMap(s => s.offers)) {
-      const b = bucketOf(o.term).id, cur = daily[b][d];
+      const bk = bucketOf(o.term); if (!bk) continue;
+      const b = bk.id, cur = daily[b][d];
       if (!cur || o.v < cur.v) daily[b][d] = { v: o.v, supplier: o.supplier, term: o.term };
     }
   }

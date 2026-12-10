@@ -18,7 +18,7 @@ Residential Service) only. May expand to other utilities later.
 checkboxes ticked: fixed price, no cancellation fee, no enrollment fee,
 no monthly fee. Nothing is excluded based on offer description text or
 other flags (introductory price, new-customer, discount). Only offers
-with a term of 0 months are dropped, because they fit no term bucket.
+with a term of 0 months are dropped by the scraper.
 
 **Benchmark:** PPL's Price to Compare (the default-service generation rate),
 shown on the same results page.
@@ -34,7 +34,9 @@ Price to Compare is in the page header. (`distributor=1181` is Met-Ed; a zip
 can fall in more than one utility, so the distributor is always passed.)
 
 **Page** (same features as heating-oil-prices unless noted):
-- Main chart: one line per term bucket (<=6, 7-12, 13-24, 25+ months),
+- Main chart: one line per term group: 1-3, 4-6, 7-12, 13+ months
+  (changed 2026-12-10 from <=6, 7-12, 13-24, 25+). Every offer in the
+  table falls in a group.
   each the cheapest qualifying offer that day. A bucket with no offers on
   a day shows a gap. Hover shows the supplier and term behind the point.
 - Price to Compare on its own shorter chart below.
