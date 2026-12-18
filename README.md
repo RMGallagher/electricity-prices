@@ -67,6 +67,75 @@ labels periods by start date up to 2020-12-01 and by end date from
 2021-12-01). Supplier offers start on the first scrape day (no history
 is published).
 
+## Price-drop alerts (plan settled 2026-12-17, not built yet)
+
+**What:** email a few hand-picked people when the cheapest qualifying
+offer in any term group (1-3, 4-6, 7-12, 13+ months) drops by their
+chosen amount below the price they were last alerted about.
+
+**Rule (per subscriber, per group):**
+- Reference = the price of their last alert (or their starting price).
+- Alert when the group's current cheapest price <= reference - drop.
+- After the email is sent, reference = the price just alerted for.
+  The reference never moves up; a group with no offers is skipped.
+- Offers counted: the same four-checkbox set as the page (latest
+  snapshot in `data/offers.csv`).
+
+**Privacy (repo is public; Actions logs are public too):**
+- Addresses live only in the `SUBSCRIBERS` secret. Code never prints,
+  logs, commits or renders an address; logs show counts only
+  ("2 alerts sent, 0 failed").
+- State is keyed by `HMAC-SHA256(ALERT_KEY, lowercased address)`,
+  first 16 hex chars, never by the address.
+
+**Secrets** (repo Settings > Secrets and variables > Actions):
+- `SUBSCRIBERS`: one line per person, `address drop_cents`, e.g.
+  `someone@example.com 0.5`. Blank lines and `#` comments ignored.
+- `ALERT_KEY`: random string for the HMAC (e.g. `openssl rand -hex 32`).
+  Changing it resets everyone to "new subscriber".
+- `ALERT_GMAIL_USER`, `ALERT_GMAIL_APP_PASSWORD`: a separate Gmail
+  account made for alerts (2-Step Verification on, then an app password).
+
+**State file:** `data/alerts_state.json`,
+`{"<hmac>": {"drop": 0.5, "ref": {"1-3": 0.1129, ...}}}`, prices in
+$/kWh like `offers.csv`. Committed with the data update.
+- A key not in state = new subscriber: send a welcome email (current
+  cheapest per group, their drop amount, "reply to unsubscribe"), then
+  store current prices as references.
+- A key in state but not in `SUBSCRIBERS` = removed: delete its entry.
+- A changed drop amount keeps the references.
+- A reference is written only after its email was sent, so a failed
+  send is retried on the next run.
+
+**Email** (one per subscriber per run, all dropped groups together):
+subject like `PPL electricity: 7-12 mo down to 9.8¢`; per group: term
+group, supplier, new price, last alerted price, drop, exact term,
+renewable %, offer link; footer links to PA Power Switch and the
+tracker page, and "reply to unsubscribe". (`offers.csv` has no plan
+name, so the supplier name stands in.) Sent with Python's `smtplib`
+over `smtp.gmail.com:465`, no new dependencies.
+
+**Workflow:** in `scrape.yml`, a new step after "Scrape offers" and
+before "Commit data" runs `python3 alerts.py` with the four secrets as
+env vars; its exit code is recorded like the scraper's. Any failed send
+(or bad `SUBSCRIBERS` line, reported by line number only) makes the job
+fail at the end, after the data commit, so GitHub emails the owner.
+If `SUBSCRIBERS` is empty or unset, the step does nothing.
+
+**Build steps:**
+1. `alerts.py`: parse subscribers, HMAC keys, cheapest-per-group from
+   the latest snapshot (same group boundaries as `index.html`), rule,
+   state read/write, email text. `--dry-run` prints the emails it would
+   send with addresses masked (`s***@example.com`) and writes no state.
+2. Test locally on a scratch copy with made-up snapshots and a fake
+   `SUBSCRIBERS` (new subscriber, drop exactly equal, drop too small,
+   two groups at once, removed subscriber, failed send). Never commit
+   made-up data.
+3. Wire the step into `scrape.yml`; README Operations + Files updated.
+4. Owner creates the alerts Gmail + app password and the four secrets;
+   first run with only the owner's address, check the welcome email,
+   then add the others.
+
 ## Operations
 
 **How runs are triggered** (set up after the repo is on GitHub)
@@ -105,3 +174,5 @@ is published).
 - [x] Page (`index.html`)
 - [x] Workflows (scrape + Pages), on GitHub; site live on Pages
 - [x] cron-job.org trigger (every 6 h)
+- [x] Price-drop alerts planned (2026-12-17)
+- [ ] Price-drop alerts built (`alerts.py`, workflow step, secrets)
