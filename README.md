@@ -67,7 +67,7 @@ labels periods by start date up to 2020-12-01 and by end date from
 2021-12-01). Supplier offers start on the first scrape day (no history
 is published).
 
-## Price-drop alerts (plan settled 2026-12-17, not built yet)
+## Price-drop alerts (plan settled 2026-12-17; built, waiting on secrets)
 
 **What:** email a few hand-picked people when the cheapest qualifying
 offer in any term group (1-3, 4-6, 7-12, 13+ months) drops by their
@@ -160,11 +160,26 @@ If `SUBSCRIBERS` is empty or unset, the step does nothing.
 - `data/status.json` changes every run, so every run commits.
   It counts failed *days*; 3 in a row makes the run fail (GitHub emails
   the owner).
+- `data/alerts_state.json` holds each alert subscriber's reference
+  prices, keyed by HMAC (no addresses); `alerts.py` updates it each run.
 - `pages.yml` redeploys after a scrape that committed, or on any push.
 
+**Alert subscribers** (see "Price-drop alerts" above)
+- Add, remove or change someone: edit the whole `SUBSCRIBERS` secret
+  (it can't be read back, so keep your own copy of the list off this
+  repo). The next run sends a welcome email to anyone new.
+- Test without sending: `SUBSCRIBERS="you@example.com 0.5" python3
+  alerts.py --dry-run` (addresses masked, nothing written).
+- A failed email or bad line fails the run (GitHub emails the owner);
+  the log names only the line number or error type.
+- The Gmail app password stops working if the alerts account's password
+  is changed or 2-Step Verification is turned off; make a new one and
+  update `ALERT_GMAIL_APP_PASSWORD`.
+
 **Files**
-- `scrape.py` (`--dry-run`, `--parse FILE`), `index.html` (whole site, no
-  build step), `data/offers.csv`, `data/ptc.csv`, `data/status.json`,
+- `scrape.py` (`--dry-run`, `--parse FILE`), `alerts.py` (`--dry-run`),
+  `index.html` (whole site, no build step), `data/offers.csv`,
+  `data/ptc.csv`, `data/status.json`, `data/alerts_state.json`,
   `.github/workflows/scrape.yml`, `.github/workflows/pages.yml`.
 
 ## Status
@@ -175,4 +190,6 @@ If `SUBSCRIBERS` is empty or unset, the step does nothing.
 - [x] Workflows (scrape + Pages), on GitHub; site live on Pages
 - [x] cron-job.org trigger (every 6 h)
 - [x] Price-drop alerts planned (2026-12-17)
-- [ ] Price-drop alerts built (`alerts.py`, workflow step, secrets)
+- [x] Price-drop alerts built (`alerts.py`, workflow step)
+- [ ] Alerts Gmail account + the four secrets; first run with the
+      owner's address only

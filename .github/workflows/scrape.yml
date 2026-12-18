@@ -34,6 +34,22 @@ jobs:
           python3 scrape.py
           echo "rc=$?" >> "$GITHUB_OUTPUT"
 
+      - name: Send price-drop alerts
+        id: alerts
+        # Exit code 1 = an email failed or a SUBSCRIBERS line is bad. The
+        # state file is still committed below; the job fails at the end.
+        # Does nothing while SUBSCRIBERS is unset. Never echo these values:
+        # Actions logs are public.
+        env:
+          SUBSCRIBERS: ${{ secrets.SUBSCRIBERS }}
+          ALERT_KEY: ${{ secrets.ALERT_KEY }}
+          ALERT_GMAIL_USER: ${{ secrets.ALERT_GMAIL_USER }}
+          ALERT_GMAIL_APP_PASSWORD: ${{ secrets.ALERT_GMAIL_APP_PASSWORD }}
+        run: |
+          set +e
+          python3 alerts.py
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+
       - name: Commit data
         run: |
           git config user.name "github-actions[bot]"
@@ -51,4 +67,10 @@ jobs:
         if: steps.scrape.outputs.rc != '0'
         run: |
           echo "::error::Scraping has failed 3+ days in a row; see data/status.json"
+          exit 1
+
+      - name: Fail if alerts failed
+        if: steps.alerts.outputs.rc != '0'
+        run: |
+          echo "::error::Price-drop alerts: an email failed or a SUBSCRIBERS line is bad; see the 'Send price-drop alerts' step"
           exit 1
