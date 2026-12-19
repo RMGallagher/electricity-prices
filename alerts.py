@@ -220,14 +220,29 @@ def compose(job, cheapest):
     return subject, "\n".join(lines + FOOTER) + "\n"
 
 
+class LoginRejected(Exception):
+    """Gmail refused ALERT_GMAIL_USER / ALERT_GMAIL_APP_PASSWORD."""
+
+
 class GmailSender:
     def __init__(self, user, password):
-        self.user, self.password, self.smtp = user, password, None
+        # Google shows app passwords in groups of four; drop the spaces.
+        self.user = user.strip()
+        self.password = "".join(password.split())
+        self.smtp = None
 
     def send(self, to, subject, body):
         if self.smtp is None:
-            self.smtp = smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=30)
-            self.smtp.login(self.user, self.password)
+            s = smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=30)
+            # AUTH PLAIN only: smtp.login() would retry with AUTH LOGIN
+            # after a 535, Gmail hangs up, and the real error is lost.
+            s.ehlo()
+            s.user, s.password = self.user, self.password
+            try:
+                s.auth("PLAIN", s.auth_plain)
+            except smtplib.SMTPAuthenticationError as e:
+                raise LoginRejected(e.smtp_code) from None
+            self.smtp = s
         m = EmailMessage()
         m["From"] = formataddr(("PPL price alerts", self.user))
         m["To"] = to
@@ -295,8 +310,16 @@ def run(env, sender=None, dry_run=False):
                 else:
                     try:
                         sender.send(j["addr"], subject, body)
+                    except LoginRejected as e:
+                        print(f"Gmail login rejected (code {e.args[0]}): "
+                              "check ALERT_GMAIL_USER and "
+                              "ALERT_GMAIL_APP_PASSWORD")
+                        failed += sum(1 for x in jobs if x["kind"])
+                        failed -= sum(sent.values())
+                        break       # every send would fail the same way
                     except Exception as e:  # never print e: may quote addr
-                        print(f"send failed: {type(e).__name__}")
+                        code = getattr(e, "smtp_code", "")
+                        print(f"send failed: {type(e).__name__} {code}")
                         failed += 1
                         continue
                 sent[j["kind"]] += 1
