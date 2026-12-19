@@ -67,7 +67,7 @@ labels periods by start date up to 2020-12-01 and by end date from
 2021-12-01). Supplier offers start on the first scrape day (no history
 is published).
 
-## Price-drop alerts (plan settled 2026-12-17; built, waiting on secrets)
+## Price-drop alerts (plan settled 2026-12-17; live since 2026-12-19)
 
 **What:** email a few hand-picked people when the cheapest qualifying
 offer in any term group (1-3, 4-6, 7-12, 13+ months) drops by their
@@ -191,5 +191,5 @@ If `SUBSCRIBERS` is empty or unset, the step does nothing.
 - [x] cron-job.org trigger (every 6 h)
 - [x] Price-drop alerts planned (2026-12-17)
 - [x] Price-drop alerts built (`alerts.py`, workflow step)
-- [ ] Alerts Gmail account + the four secrets; first run with the
-      owner's address only
+- [x] Alerts Gmail account + the four secrets; owner's welcome email
+      received 2026-12-19
