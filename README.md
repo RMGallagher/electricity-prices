@@ -181,6 +181,9 @@ If `SUBSCRIBERS` is empty or unset, the step does nothing.
   `index.html` (whole site, no build step), `data/offers.csv`,
   `data/ptc.csv`, `data/status.json`, `data/alerts_state.json`,
   `.github/workflows/scrape.yml`, `.github/workflows/pages.yml`.
+- `tools/test_alerts.py`: tests for `alerts.py` with made-up offers and
+  a fake sender, written to a scratch dir at runtime
+  (`python3 tools/test_alerts.py . <scratch-dir>`; never commit its data).
 
 ## Status
 
